@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout | Toy Hub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main class="container">
+    <h2 class="section-title">🧾 Checkout Pesanan</h2>
+    <div id="checkout-area"></div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderLayout("");
+
+    // GANTI DENGAN NOMOR WA ADMIN TOKO (Awali dengan 62, tanpa + atau 0)
+    const ADMIN_WA = "6285864094544";
+
+    let shippingCost = 15000;
+    let discountPercent = 0;
+
+    function renderCheckout() {
+      const area = document.getElementById("checkout-area");
+      const cart = getCart();
+      const user = getCurrentUser();
+
+      if (cart.length === 0) {
+        area.innerHTML = `
+          <div class="success-box">
+            <div style="font-size:56px; margin-bottom:10px;">🛒</div>
+            <h3>Keranjang belanjaanmu masih kosong!</h3>
+            <p style="color:#666; margin:10px 0 20px;">Yuk pilih mainan atau boneka favoritmu terlebih dahulu.</p>
+            <a href="katalog.html" class="btn-primary">Mulai Belanja</a>
+          </div>
+        `;
+        return;
+      }
+
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const discountAmount = Math.round(subtotal * (discountPercent / 100));
+      const grandTotal = subtotal + shippingCost - discountAmount;
+
+      const itemsHTML = cart.map((item, idx) => `
+        <div class="cart-item">
+          <div>
+            <strong>${item.icon} ${item.name}</strong><br>
+            <small style="color:#666;">Varian: ${item.variant || 'Standar'} • ${item.qty} x ${formatRupiah(item.price)}</small>
+          </div>
+          <div style="text-align:right;">
+            <strong>${formatRupiah(item.price * item.qty)}</strong><br>
+            <button onclick="removeItemByIndex(${idx})" style="border:none;background:none;color:red;font-size:12px;cursor:pointer;">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+
+      area.innerHTML = `
+        <div class="checkout-grid">
+          <form class="content-box" onsubmit="placeOrder(event)">
+            <h3 style="margin-bottom:16px;">📍 Data Pengiriman</h3>
+
+            <div class="form-group">
+              <label>Nama Penerima</label>
+              <input type="text" id="cust-name" required value="${user ? user.name : ''}" placeholder="Contoh: Budi Santoso" />
+            </div>
+
+            <div class="form-group">
+              <label>Nomor WhatsApp</label>
+              <input type="tel" id="cust-phone" required value="${user && user.phone ? user.phone : ''}" placeholder="08xxxxxxxxxx" />
+            </div>
+
+            <div class="form-group">
+              <label>Alamat Lengkap</label>
+              <textarea id="cust-address" rows="3" required placeholder="Nama jalan, nomor rumah, kecamatan, kota, kode pos"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>Pilih Kurir Pengiriman</label>
+              <select id="shipping-select" onchange="updateShipping(this.value)" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                <option value="15000" ${shippingCost === 15000 ? 'selected' : ''}>Reguler (2-4 hari) — Rp15.000</option>
+                <option value="28000" ${shippingCost === 28000 ? 'selected' : ''}>Express (1-2 hari) — Rp28.000</option>
+                <option value="0" ${shippingCost === 0 ? 'selected' : ''}>Ambil di Toko — Gratis</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Metode Pembayaran</label>
+              <select id="payment-method" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                <option value="QRIS / E-Wallet">QRIS / E-Wallet (GoPay, OVO, Dana)</option>
+                <option value="Transfer Bank">Transfer Bank (BCA, Mandiri, BRI)</option>
+                <option value="COD">COD (Bayar di Tempat)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width:100%; padding:13px; font-size:15px; background:#25D366;">
+              💬 Buat Pesanan & Lanjut ke WhatsApp
+            </button>
+          </form>
+
+          <div class="content-box">
+            <h3 style="margin-bottom:14px;">🛍️ Ringkasan Pesanan</h3>
+            ${itemsHTML}
+
+            <div class="voucher-box">
+              <input type="text" id="voucher-input" placeholder="Kode promo (coba: TOYHUB10)" />
+              <button type="button" class="btn-outline" style="padding:8px 14px;" onclick="applyVoucher()">Pakai</button>
+            </div>
+
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span>${formatRupiah(subtotal)}</span>
+            </div>
+            <div class="summary-row">
+              <span>Ongkos Kirim</span>
+              <span>${shippingCost === 0 ? 'Gratis' : formatRupiah(shippingCost)}</span>
+            </div>
+            ${discountAmount > 0 ? `
+              <div class="summary-row" style="color:green;">
+                <span>Diskon Voucher (${discountPercent}%)</span>
+                <span>-${formatRupiah(discountAmount)}</span>
+              </div>
+            ` : ''}
+            <div class="summary-row total">
+              <span>Total Bayar</span>
+              <span>${formatRupiah(grandTotal)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function removeItemByIndex(idx) {
+      const cart = getCart();
+      cart.splice(idx, 1);
+      saveCart(cart);
+      renderCheckout();
+    }
+
+    function updateShipping(val) {
+      shippingCost = parseInt(val);
+      renderCheckout();
+    }
+
+    function applyVoucher() {
+      const code = document.getElementById("voucher-input").value.trim().toUpperCase();
+      if (code === "TOYHUB10") {
+        discountPercent = 10;
+        alert("Voucher TOYHUB10 berhasil dipakai! Diskon 10%.");
+        renderCheckout();
+      } else {
+        alert("Kode voucher tidak valid. Coba gunakan TOYHUB10.");
+      }
+    }
+
+    function placeOrder(e) {
+      e.preventDefault();
+
+      const name = document.getElementById("cust-name").value.trim();
+      const phone = document.getElementById("cust-phone").value.trim();
+      const address = document.getElementById("cust-address").value.trim();
+      const shippingEl = document.getElementById("shipping-select");
+      const shippingLabel = shippingEl.options[shippingEl.selectedIndex].text;
+      const payment = document.getElementById("payment-method").value;
+      const orderId = "TH-" + Math.floor(100000 + Math.random() * 900000);
+
+      const cart = getCart();
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const discountAmount = Math.round(subtotal * (discountPercent / 100));
+      const grandTotal = subtotal + shippingCost - discountAmount;
+
+      // 1. Susun daftar produk untuk pesan WhatsApp
+      const daftarProduk = cart.map((item, idx) => {
+        const totalItem = formatRupiah(item.price * item.qty);
+        return `${idx + 1}. ${item.name} (${item.variant || 'Standar'}) x${item.qty} = ${totalItem}`;
+      }).join("\n");
+
+      // 2. Susun format pesan lengkap ke WhatsApp
+      const pesanWA =
+`Halo Admin *Toy Hub*, saya mau konfirmasi pesanan baru:
+
+*No. Pesanan:* ${orderId}
+*Nama:* ${name}
+*No. WA:* ${phone}
+*Alamat:* ${address}
+
+*Daftar Pesanan:*
+${daftarProduk}
+
+*Subtotal:* ${formatRupiah(subtotal)}
+*Kurir:* ${shippingLabel}
+${discountAmount > 0 ? `*Diskon (${discountPercent}%):* -${formatRupiah(discountAmount)}\n` : ''}*Total Bayar:* *${formatRupiah(grandTotal)}*
+*Metode Pembayaran:* ${payment}
+
+Mohon segera diproses ya, terima kasih!`;
+
+      const waUrl = `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(pesanWA)}`;
+
+      // 3. Simpan ke riwayat pesanan & kosongkan keranjang
+      saveOrder({
+        id: orderId,
+        customer: name,
+        phone: phone,
+        payment: payment,
+        total: grandTotal,
+        status: "Diproses",
+        date: new Date().toLocaleDateString("id-ID")
+      });
+      saveCart([]);
+
+      // 4. Buka WhatsApp di tab baru
+      window.open(waUrl, "_blank");
+
+      // 5. Tampilkan halaman sukses + tombol cadangan jika pop-up WA diblokir browser
+      document.getElementById("checkout-area").innerHTML = `
+        <div class="success-box">
+          <div style="font-size:60px; margin-bottom:10px;">🎉</div>
+          <h2>Pesanan Berhasil Dibuat!</h2>
+          <p style="margin:10px 0; color:#555;">Terima kasih, <strong>${name}</strong>. Rincian pesanan sudah diarahkan ke WhatsApp Admin.</p>
+          <p style="font-size:18px; margin:14px 0;">
+            Nomor Pesanan: <strong style="color:#e67e22;">${orderId}</strong>
+          </p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:20px;">
+            <a href="${waUrl}" target="_blank" class="btn-primary" style="background:#25D366;">
+              💬 Buka WhatsApp Admin
+            </a>
+            <a href="kontak.html#lacak" class="btn-outline">📦 Lacak Pesanan</a>
+            <a href="index.html" class="btn-outline">Beranda</a>
+          </div>
+        </div>
+      `;
+    }
+
+    renderCheckout();
+  </script>
+</body>
+</html>
+
+    function updateShipping(val) {
+      shippingCost = parseInt(val);
+      renderCheckout();
+    }
+
+    function applyVoucher() {
+      const code = document.getElementById("voucher-input").value.trim().toUpperCase();
+      if (code === "TOYHUB10") {
+        discountPercent = 10;
+        alert("Voucher TOYHUB10 berhasil dipakai! Diskon 10%.");
+        renderCheckout();
+      } else {
+        alert("Kode voucher tidak valid. Coba gunakan TOYHUB10.");
+      }
+    }
+
+    function placeOrder(e) {
+      e.preventDefault();
+      const name = document.getElementById("cust-name").value.trim();
+      const phone = document.getElementById("cust-phone").value.trim();
+      const payment = document.getElementById("payment-method").value;
+      const orderId = "TH-" + Math.floor(100000 + Math.random() * 900000);
+
+      const cart = getCart();
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const discountAmount = Math.round(subtotal * (discountPercent / 100));
+      const grandTotal = subtotal + shippingCost - discountAmount;
+
+      saveOrder({
+        id: orderId,
+        customer: name,
+        phone: phone,
+        payment: payment,
+        total: grandTotal,
+        status: "Diproses",
+        date: new Date().toLocaleDateString("id-ID")
+      });
+
+      saveCart([]);
+
+      document.getElementById("checkout-area").innerHTML = `
+        <div class="success-box">
+          <div style="font-size:60px; margin-bottom:10px;">🎉</div>
+          <h2>Pesanan Berhasil Dibuat!</h2>
+          <p style="margin:10px 0; color:#555;">Terima kasih, <strong>${name}</strong>. Pesananmu sedang diproses.</p>
+          <p style="font-size:18px; margin:14px 0;">
+            Nomor Pesanan: <strong style="color:#e67e22;">${orderId}</strong>
+          </p>
+          <p style="font-size:14px; color:#666; margin-bottom:24px;">Metode Pembayaran: ${payment}</p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <a href="kontak.html#lacak" class="btn-primary">📦 Lacak Pesanan</a>
+            <a href="index.html" class="btn-outline">Kembali ke Beranda</a>
+          </div>
+        </div>
+      `;
+    }
+
+    renderCheckout();
+  </script>
+</body>
+</html>

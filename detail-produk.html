@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detail Produk | Toy Hub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main class="container">
+    <p style="margin-bottom:16px; font-size:13px; color:#666;">
+      <a href="index.html">Beranda</a> / <a href="katalog.html">Katalog</a> / <span id="breadcrumb-name">Detail</span>
+    </p>
+
+    <div id="product-detail-container"></div>
+
+    <section style="margin-top:45px;">
+      <h3 class="section-title">🧸 Produk Lainnya</h3>
+      <div class="product-grid" id="related-products"></div>
+    </section>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderLayout("katalog");
+
+    const params = new URLSearchParams(window.location.search);
+    const id = parseInt(params.get("id")) || 1;
+    const product = PRODUCTS.find(p => p.id === id) || PRODUCTS[0];
+
+    let selectedQty = 1;
+    let selectedVariant = product.variants[0];
+
+    document.title = `${product.name} | Toy Hub`;
+    document.getElementById("breadcrumb-name").textContent = product.name;
+
+    const detailEl = document.getElementById("product-detail-container");
+    detailEl.innerHTML = `
+      <div class="detail-grid">
+        <div class="detail-img">${product.icon}</div>
+
+        <div>
+          <div class="product-cat" style="font-size:13px;">${product.category}</div>
+          <h1 style="font-size:26px; margin:6px 0 10px;">${product.name}</h1>
+          <div class="product-price" style="font-size:24px; margin-bottom:16px;">${formatRupiah(product.price)}</div>
+          <p style="color:#555; line-height:1.7; margin-bottom:20px;">${product.desc}</p>
+
+          <strong style="font-size:14px;">Pilih Varian:</strong>
+          <div class="variant-list" id="variant-list">
+            ${product.variants.map((v, i) => `
+              <button class="variant-btn ${i === 0 ? 'active' : ''}" onclick="selectVariant('${v}', this)">${v}</button>
+            `).join("")}
+          </div>
+
+          <strong style="font-size:14px; display:block; margin-bottom:8px;">Jumlah:</strong>
+          <div class="qty-box">
+            <button onclick="changeQty(-1)">−</button>
+            <span id="qty-val">1</span>
+            <button onclick="changeQty(1)">+</button>
+          </div>
+
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <button class="btn-outline" onclick="handleAdd()">+ Tambah ke Keranjang</button>
+            <button class="btn-primary" onclick="handleBuyNow()">Beli Langsung</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    function selectVariant(val, btn) {
+      selectedVariant = val;
+      document.querySelectorAll(".variant-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function changeQty(delta) {
+      selectedQty = Math.max(1, selectedQty + delta);
+      document.getElementById("qty-val").textContent = selectedQty;
+    }
+
+    function handleAdd() {
+      addToCart(product.id, selectedQty, selectedVariant);
+      alert(`Berhasil menambahkan ${selectedQty}x ${product.name} (${selectedVariant}) ke keranjang!`);
+    }
+
+    function handleBuyNow() {
+      addToCart(product.id, selectedQty, selectedVariant);
+      window.location.href = "checkout.html";
+    }
+
+    const related = PRODUCTS.filter(p => p.id !== product.id).slice(0, 4);
+    renderProductCards(related, "related-products");
+  </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Katalog Produk | Toy Hub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main class="container">
+    <h2 class="section-title">🛍️ Katalog Mainan & Boneka</h2>
+
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterCategory('Semua', this)">Semua</button>
+      <button class="filter-btn" onclick="filterCategory('Boneka', this)">Boneka</button>
+      <button class="filter-btn" onclick="filterCategory('Plushie', this)">Plushie</button>
+      <button class="filter-btn" onclick="filterCategory('Mainan Edukasi', this)">Mainan Edukasi</button>
+      <button class="filter-btn" onclick="filterCategory('Action Figure', this)">Action Figure</button>
+      <button class="filter-btn" onclick="filterCategory('Mainan Anak', this)">Mainan Anak</button>
+    </div>
+
+    <div class="product-grid" id="catalog-products"></div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderLayout("katalog");
+
+    function filterCategory(category, btnEl) {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+
+      const filtered = category === "Semua"
+        ? PRODUCTS
+        : PRODUCTS.filter(p => p.category === category);
+      renderProductCards(filtered, "catalog-products");
+    }
+
+    // Cek apakah ada kata kunci pencarian di URL (?q=...)
+    const params = new URLSearchParams(window.location.search);
+    const query = params.get("q");
+    if (query) {
+      const qLower = query.toLowerCase();
+      const matched = PRODUCTS.filter(p =>
+        p.name.toLowerCase().includes(qLower) ||
+        p.category.toLowerCase().includes(qLower)
+      );
+      renderProductCards(matched, "catalog-products");
+    } else {
+      renderProductCards(PRODUCTS, "catalog-products");
+    }
+  </script>
+</body>
+</html>

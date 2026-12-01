@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beranda | Toy Hub Official Shop</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main class="container">
+    <section class="hero-grid">
+      <div class="hero-main">
+        <h1>WELCOME TO<br>TOY HUB OFFICIAL SHOP</h1>
+        <p class="price-tag">Mulai dari 10K — Boneka & Mainan Berkualitas</p>
+        <div>
+          <a href="katalog.html" class="btn-primary">SHOP NOW 🛒</a>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="side-card">
+          <h3>🔥 Flash Sale Mingguan</h3>
+          <p style="font-size:14px; margin:8px 0;">Diskon hingga 40% khusus koleksi boneka & plushie pilihan.</p>
+          <a href="katalog.html" style="color:#e67e22; font-weight:bold;">Lihat Promo →</a>
+        </div>
+        <div class="side-card social">
+          <h3>📱 TOY HUB OFFICIAL ACCOUNT</h3>
+          <p style="font-size:13px; margin-top:8px;">
+            Instagram: @toyhub.id<br>
+            TikTok: @toyhub.official<br>
+            YouTube: Toy Hub Official
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <span>✨ Produk Terlaris</span>
+        <a href="katalog.html" style="font-size:14px; color:#e67e22;">Lihat Semua →</a>
+      </div>
+      <div class="product-grid" id="featured-products"></div>
+    </section>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderLayout("beranda");
+    renderProductCards(PRODUCTS.slice(0, 4), "featured-products");
+  </script>
+</body>
+</html>
